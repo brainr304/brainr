@@ -20,3 +20,8 @@ val BackgroundDark = Color(0xFF10141D) // Screen background dark
 val SurfaceDark = Color(0xFF1C222E) // Card background dark
 val InputBgDark = Color(0xFF2C3444)
 val GrayTextDark = Color(0xFFB0B0B0)
+
+val SpecialtyCardBg = Color(0xFFEFF6FF)
+val SpecialtyTitleBlue = Color(0xFF2563EB)
+val QrBgGray = Color(0xFFF8FAFC)
+val HeaderBlue = Color(0xFF1E56DE)
