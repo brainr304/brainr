@@ -78,10 +78,16 @@ fun NavGraph(navController: NavHostController) {
             )
         }
         composable(Screen.CanteenLight.route) {
-            CanteenLight()
+            CanteenLight(
+                onBack = { navController.popBackStack() },
+                onThemeToggle = { navController.navigate(Screen.CanteenDark.route) }
+            )
         }
         composable(Screen.CanteenDark.route) {
-            CanteenDark()
+            CanteenDark(
+                onBack = { navController.popBackStack() },
+                onThemeToggle = { navController.navigate(Screen.CanteenLight.route) }
+            )
         }
 
 
