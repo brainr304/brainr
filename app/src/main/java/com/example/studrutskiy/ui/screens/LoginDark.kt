@@ -16,18 +16,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.studrutskiy.ui.theme.*
+import com.example.studrutskiy.util.LoginRequest
+import com.example.studrutskiy.util.NetworkModule
+import com.example.studrutskiy.util.UserPreferences
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginDark(
     onLoginClick: () -> Unit,
     onThemeToggle: () -> Unit
 ) {
-    var idCode by remember { mutableStateOf("") }
+    var collegeId by remember { mutableStateOf("") }
+    var studentId by remember { mutableStateOf("") }
+    
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     Box(
         modifier = Modifier
@@ -98,16 +110,48 @@ fun LoginDark(
 
                 // Subtitle
                 Text(
-                    text = "Войдите с помощью идентификационного кода",
+                    text = "Войдите с помощью ваших данных",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = Color(0xFFA1A1AA)
                     ),
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(32.dp))
 
-                // Input Label
+                // College ID Input
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "ID Колледжа",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = collegeId,
+                        onValueChange = { collegeId = it; errorMessage = null },
+                        placeholder = { Text("Введите ID колледжа", color = Color(0xFF71717A)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(60.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Transparent,
+                            unfocusedContainerColor = InputBgDark,
+                            focusedContainerColor = InputBgDark,
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White
+                        ),
+                        singleLine = true
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Student ID Input
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = "Идентификационный код",
@@ -118,8 +162,8 @@ fun LoginDark(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
-                        value = idCode,
-                        onValueChange = { idCode = it },
+                        value = studentId,
+                        onValueChange = { studentId = it; errorMessage = null },
                         placeholder = { Text("Введите ваш код", color = Color(0xFF71717A)) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -133,8 +177,17 @@ fun LoginDark(
                             focusedTextColor = Color.White,
                             unfocusedTextColor = Color.White
                         ),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true
+                    )
+                }
+
+                if (errorMessage != null) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = errorMessage!!,
+                        color = Color(0xFFEF4444),
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center
                     )
                 }
 
@@ -142,11 +195,34 @@ fun LoginDark(
 
                 // Login Button
                 Button(
-                    onClick = onLoginClick,
+                    onClick = {
+                        coroutineScope.launch {
+                            isLoading = true
+                            errorMessage = null
+                            try {
+                                val response = NetworkModule.apiService.login(
+                                    LoginRequest(collegeId = collegeId, studentId = studentId)
+                                )
+                                UserPreferences.saveUser(
+                                    context = context,
+                                    firstname = response.firstname,
+                                    lastname = response.lastname,
+                                    avatarUrl = response.avatar,
+                                    studentId = response.studentId,
+                                    collegeId = response.collegeId ?: collegeId
+                                )
+                                onLoginClick()
+                            } catch (e: Exception) {
+                                errorMessage = "Ошибка авторизации: \n${e.localizedMessage}"
+                            } finally {
+                                isLoading = false
+                            }
+                        }
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
-                    enabled = idCode.isNotEmpty(),
+                    enabled = collegeId.isNotEmpty() && studentId.isNotEmpty() && !isLoading,
                     shape = RoundedCornerShape(20.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.Transparent,
@@ -165,13 +241,21 @@ fun LoginDark(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "Войти",
-                            style = MaterialTheme.typography.titleMedium.copy(
+                        if (isLoading) {
+                            CircularProgressIndicator(
                                 color = Color.White,
-                                fontWeight = FontWeight.Bold
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp
                             )
-                        )
+                        } else {
+                            Text(
+                                text = "Войти",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                        }
                     }
                 }
 

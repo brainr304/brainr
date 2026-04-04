@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import com.example.studrutskiy.util.AvatarStorage
+import com.example.studrutskiy.util.UserPreferences
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +47,12 @@ fun MainQRDark(
 ) {
     val context = LocalContext.current
     var avatarUri by remember { mutableStateOf(AvatarStorage.getAvatarUri(context)) }
+    
+    val firstname = UserPreferences.getFirstname(context) ?: "Имя"
+    val lastname = UserPreferences.getLastname(context) ?: "Фамилия"
+    val collegeId = UserPreferences.getCollegeId(context) ?: "pec"
+    val studentId = UserPreferences.getStudentId(context) ?: "Нет ID"
+    val apiAvatarUrl = UserPreferences.getAvatarUrl(context)
 
     LaunchedEffect(Unit) {
         avatarUri = AvatarStorage.getAvatarUri(context)
@@ -70,7 +77,13 @@ fun MainQRDark(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MainHeaderButtonDark(icon = Icons.Default.WbSunny, onClick = onThemeToggle)
-                MainHeaderButtonDark(icon = Icons.Default.Logout, onClick = onLogoutClick)
+                MainHeaderButtonDark(
+                    icon = Icons.Default.Logout, 
+                    onClick = {
+                        UserPreferences.clearUser(context)
+                        onLogoutClick()
+                    }
+                )
             }
         }
 
@@ -125,9 +138,10 @@ fun MainQRDark(
                         .clip(CircleShape)
                         .background(Color.White)
                 ) {
-                    if (avatarUri != null) {
+                    val imageToLoad = avatarUri ?: apiAvatarUrl
+                    if (imageToLoad != null) {
                         AsyncImage(
-                            model = avatarUri,
+                            model = imageToLoad,
                             contentDescription = null,
                             modifier = Modifier.fillMaxSize().clip(CircleShape),
                             contentScale = ContentScale.Crop
@@ -146,7 +160,7 @@ fun MainQRDark(
 
                 // Name
                 Text(
-                    text = "Руцкий Дмитрий",
+                    text = "$firstname $lastname",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -174,7 +188,7 @@ fun MainQRDark(
                         colors = CardDefaults.cardColors(containerColor = InputBgDark)
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -191,11 +205,16 @@ fun MainQRDark(
                                     .background(Color.White, RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                StudQrPlaceholder(Color(0xFF3B82F6))
+                                val qrJson = """{"college_id":"$collegeId","student_id":"$studentId"}"""
+                                RealQrCode(
+                                    content = qrJson,
+                                    color = Color(0xFF3B82F6),
+                                    modifier = Modifier.fillMaxSize().padding(12.dp)
+                                )
                             }
 
                             Text(
-                                text = "ID: 1324",
+                                text = "ID: $studentId",
                                 color = Color.LightGray,
                                 fontSize = 12.sp,
                                 modifier = Modifier.padding(top = 12.dp)

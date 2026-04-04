@@ -23,6 +23,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import com.example.studrutskiy.util.AvatarStorage
+import com.example.studrutskiy.util.UserPreferences
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +48,12 @@ fun MainQRLight(
 ) {
     val context = LocalContext.current
     var avatarUri by remember { mutableStateOf(AvatarStorage.getAvatarUri(context)) }
+    
+    val firstname = UserPreferences.getFirstname(context) ?: "Имя"
+    val lastname = UserPreferences.getLastname(context) ?: "Фамилия"
+    val collegeId = UserPreferences.getCollegeId(context) ?: "pec"
+    val studentId = UserPreferences.getStudentId(context) ?: "Нет ID"
+    val apiAvatarUrl = UserPreferences.getAvatarUrl(context)
 
     LaunchedEffect(Unit) {
         avatarUri = AvatarStorage.getAvatarUri(context)
@@ -75,7 +82,13 @@ fun MainQRLight(
                     onClick = onThemeToggle,
                     iconModifier = Modifier.graphicsLayer(scaleX = -1f)
                 )
-                MainHeaderButton(icon = Icons.Default.Logout, onClick = onLogoutClick)
+                MainHeaderButton(
+                    icon = Icons.Default.Logout, 
+                    onClick = {
+                        UserPreferences.clearUser(context)
+                        onLogoutClick()
+                    }
+                )
             }
         }
 
@@ -131,9 +144,10 @@ fun MainQRLight(
                         .clip(CircleShape)
                         .background(Color.White)
                 ) {
-                    if (avatarUri != null) {
+                    val imageToLoad = avatarUri ?: apiAvatarUrl
+                    if (imageToLoad != null) {
                         AsyncImage(
-                            model = avatarUri,
+                            model = imageToLoad,
                             contentDescription = null,
                             modifier = Modifier.fillMaxSize().clip(CircleShape),
                             contentScale = ContentScale.Crop
@@ -152,7 +166,7 @@ fun MainQRLight(
 
                 // Name
                 Text(
-                    text = "Руцкий Дмитрий",
+                    text = "$firstname $lastname",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF1E293B)
@@ -180,7 +194,7 @@ fun MainQRLight(
                         colors = CardDefaults.cardColors(containerColor = QrBgGray)
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
@@ -198,11 +212,16 @@ fun MainQRLight(
                                     .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                StudQrPlaceholder(Color(0xFF3B82F6))
+                                val qrJson = """{"college_id":"$collegeId","student_id":"$studentId"}"""
+                                RealQrCode(
+                                    content = qrJson,
+                                    color = Color(0xFF3B82F6),
+                                    modifier = Modifier.fillMaxSize().padding(12.dp)
+                                )
                             }
 
                             Text(
-                                text = "ID: 1324",
+                                text = "ID: $studentId",
                                 color = Color.Gray,
                                 fontSize = 12.sp,
                                 modifier = Modifier.padding(top = 12.dp)
