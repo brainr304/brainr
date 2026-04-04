@@ -21,25 +21,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.studrutskiy.ui.theme.*
-import com.example.studrutskiy.util.LoginRequest
-import com.example.studrutskiy.util.NetworkModule
-import com.example.studrutskiy.util.UserPreferences
-import kotlinx.coroutines.launch
+import com.example.studrutskiy.ui.viewmodel.LoginViewModel
 
 @Composable
 fun LoginDark(
     onLoginClick: () -> Unit,
-    onThemeToggle: () -> Unit
+    onThemeToggle: () -> Unit,
+    viewModel: LoginViewModel = viewModel()
 ) {
-    var collegeId by remember { mutableStateOf("") }
-    var studentId by remember { mutableStateOf("") }
-    
-    var isLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    
-    val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(uiState.isSuccess) {
+        if (uiState.isSuccess) {
+            viewModel.resetSuccess()
+            onLoginClick()
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -130,8 +129,8 @@ fun LoginDark(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
-                        value = collegeId,
-                        onValueChange = { collegeId = it; errorMessage = null },
+                        value = uiState.collegeId,
+                        onValueChange = viewModel::updateCollegeId,
                         placeholder = { Text("Введите ID колледжа", color = Color(0xFF71717A)) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -162,8 +161,8 @@ fun LoginDark(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
-                        value = studentId,
-                        onValueChange = { studentId = it; errorMessage = null },
+                        value = uiState.studentId,
+                        onValueChange = viewModel::updateStudentId,
                         placeholder = { Text("Введите ваш код", color = Color(0xFF71717A)) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -181,10 +180,10 @@ fun LoginDark(
                     )
                 }
 
-                if (errorMessage != null) {
+                if (uiState.errorMessage != null) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = errorMessage!!,
+                        text = uiState.errorMessage!!,
                         color = Color(0xFFEF4444),
                         style = MaterialTheme.typography.bodySmall,
                         textAlign = TextAlign.Center
@@ -195,34 +194,11 @@ fun LoginDark(
 
                 // Login Button
                 Button(
-                    onClick = {
-                        coroutineScope.launch {
-                            isLoading = true
-                            errorMessage = null
-                            try {
-                                val response = NetworkModule.apiService.login(
-                                    LoginRequest(collegeId = collegeId, studentId = studentId)
-                                )
-                                UserPreferences.saveUser(
-                                    context = context,
-                                    firstname = response.firstname,
-                                    lastname = response.lastname,
-                                    avatarUrl = response.avatar,
-                                    studentId = response.studentId,
-                                    collegeId = response.collegeId ?: collegeId
-                                )
-                                onLoginClick()
-                            } catch (e: Exception) {
-                                errorMessage = "Ошибка авторизации: \n${e.localizedMessage}"
-                            } finally {
-                                isLoading = false
-                            }
-                        }
-                    },
+                    onClick = viewModel::login,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
-                    enabled = collegeId.isNotEmpty() && studentId.isNotEmpty() && !isLoading,
+                    enabled = uiState.collegeId.isNotEmpty() && uiState.studentId.isNotEmpty() && !uiState.isLoading,
                     shape = RoundedCornerShape(20.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.Transparent,
@@ -241,7 +217,7 @@ fun LoginDark(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (isLoading) {
+                        if (uiState.isLoading) {
                             CircularProgressIndicator(
                                 color = Color.White,
                                 modifier = Modifier.size(24.dp),

@@ -18,12 +18,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
 import android.net.Uri
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.studrutskiy.ui.viewmodel.MainViewModel
 import coil.compose.AsyncImage
-import com.example.studrutskiy.util.AvatarStorage
-import com.example.studrutskiy.util.UserPreferences
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,19 +44,13 @@ fun MainQRDark(
     onAvatarClick: () -> Unit,
     onThemeToggle: () -> Unit,
     onCanteenClick: () -> Unit,
-    onLogoutClick: () -> Unit
+    onLogoutClick: () -> Unit,
+    viewModel: MainViewModel = viewModel()
 ) {
-    val context = LocalContext.current
-    var avatarUri by remember { mutableStateOf(AvatarStorage.getAvatarUri(context)) }
-    
-    val firstname = UserPreferences.getFirstname(context) ?: "Имя"
-    val lastname = UserPreferences.getLastname(context) ?: "Фамилия"
-    val collegeId = UserPreferences.getCollegeId(context) ?: "pec"
-    val studentId = UserPreferences.getStudentId(context) ?: "Нет ID"
-    val apiAvatarUrl = UserPreferences.getAvatarUrl(context)
+    val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(Unit) {
-        avatarUri = AvatarStorage.getAvatarUri(context)
+        viewModel.loadUserData()
     }
 
     Column(
@@ -80,7 +75,7 @@ fun MainQRDark(
                 MainHeaderButtonDark(
                     icon = Icons.Default.Logout, 
                     onClick = {
-                        UserPreferences.clearUser(context)
+                        viewModel.logout()
                         onLogoutClick()
                     }
                 )
@@ -138,7 +133,7 @@ fun MainQRDark(
                         .clip(CircleShape)
                         .background(Color.White)
                 ) {
-                    val imageToLoad = avatarUri ?: apiAvatarUrl
+                    val imageToLoad = uiState.localAvatarUri ?: uiState.apiAvatarUrl
                     if (imageToLoad != null) {
                         AsyncImage(
                             model = imageToLoad,
@@ -160,7 +155,7 @@ fun MainQRDark(
 
                 // Name
                 Text(
-                    text = "$firstname $lastname",
+                    text = "${uiState.firstname} ${uiState.lastname}",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -205,7 +200,7 @@ fun MainQRDark(
                                     .background(Color.White, RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                val qrJson = """{"college_id":"$collegeId","student_id":"$studentId"}"""
+                                val qrJson = """{"college_id":"${uiState.collegeId}","student_id":"${uiState.studentId}"}"""
                                 RealQrCode(
                                     content = qrJson,
                                     color = Color(0xFF3B82F6),
@@ -214,7 +209,7 @@ fun MainQRDark(
                             }
 
                             Text(
-                                text = "ID: $studentId",
+                                text = "ID: ${uiState.studentId}",
                                 color = Color.LightGray,
                                 fontSize = 12.sp,
                                 modifier = Modifier.padding(top = 12.dp)
